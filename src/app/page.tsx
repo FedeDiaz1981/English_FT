@@ -137,6 +137,17 @@ function speakText(text: string, rate: number) {
   window.speechSynthesis.speak(utterance);
 }
 
+function stopSpeech() {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+}
+
+function speakWord(word: string, rate = 1) {
+  const cleanedWord = word.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g, "").trim();
+  if (!cleanedWord) return;
+  speakText(cleanedWord, rate);
+}
+
 function parseFileContent(file: File) {
   const lower = file.name.toLowerCase();
   if (lower.endsWith(".pdf")) {
@@ -214,7 +225,7 @@ export default function Home() {
   const startedAtRef = useRef<number | null>(null);
   const mountedRef = useRef(false);
   const answerScrollRef = useRef<HTMLDivElement | null>(null);
-  const wordRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const wordRefs = useRef<Array<HTMLElement | null>>([]);
 
   const activeQuestion = questionSet[activeIndex];
   const activeWords = useMemo(() => {
@@ -593,20 +604,25 @@ export default function Home() {
               const isFuture = pacingState ? index > pacingState.currentIndex : index > 0;
 
               return (
-                <span
+                <button
+                  type="button"
                   key={`${word}-${index}`}
                   ref={(node) => {
                     wordRefs.current[index] = node;
                   }}
+                  onClick={() => speakWord(word, practiceRate)}
+                  title={`Escuchar "${word}"`}
+                  aria-label={`Escuchar la palabra ${word}`}
                   className={[
-                    "inline-block rounded-md px-1 py-0.5 transition-all duration-150",
+                    "inline-block rounded-md px-1 py-0.5 text-left transition-all duration-150",
                     isPast ? "text-emerald-200" : "",
                     isCurrent ? "text-slate-950 bg-emerald-300 shadow-[0_0_0_1px_rgba(110,231,183,0.8)] scale-[1.02]" : "",
                     isFuture ? "text-slate-500" : "",
+                    "hover:bg-emerald-300/20 hover:text-emerald-100 hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-emerald-300/60",
                   ].join(" ")}
                 >
                   {word}
-                </span>
+                </button>
               );
             })}
           </div>
@@ -655,6 +671,13 @@ export default function Home() {
                   className="rounded-full border border-white/15 bg-white/7 px-5 py-3 font-medium text-white transition hover:bg-white/12"
                 >
                   Escuchar respuesta
+                </button>
+                <button
+                  type="button"
+                  onClick={stopSpeech}
+                  className="rounded-full border border-white/15 bg-white/7 px-5 py-3 font-medium text-white transition hover:bg-white/12"
+                >
+                  Detener modelo
                 </button>
               </div>
               <div className="mt-8 grid gap-3 sm:grid-cols-3">
